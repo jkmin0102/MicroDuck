@@ -1,0 +1,3 @@
+mode,trials,continuously_upright,mean_forward_m_s,arm_median_travel_deg,arm_tracking_rms_deg,arm_floor_contacts
+tail_neutral,64,64,0.08518989384174347,29.311878204345703,1.9143625497817993,0
+tail_curling,64,64,0.08609675616025925,29.316242218017578,1.91432523727417,0

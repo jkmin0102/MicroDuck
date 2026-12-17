@@ -1,0 +1,5 @@
+scenario,seed,seconds,trials,completed_4s_ground_pick,final_stable_1s,reached_3cm,sequence_success,median_hold_stand_entry_s
+roll_bend,42,15.0,100,100,100,99,98,6.94
+roll_walk_bend,42,22.0,100,98,98,98,19,11.58
+short_wait,42,22.0,100,97,97,96,19,10.36
+five_policies,42,35.0,100,82,81,83,15,17.46
