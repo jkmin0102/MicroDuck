@@ -1,0 +1,35 @@
+{
+  "source": "https://github.com/ZhanchiWang/Open-Spiral-Robots",
+  "source_revision": "731eba4e3f097ff2a6c367f0e90a973099edb1f1",
+  "design_method": "inverse_design_paper(24., 7., 110., radians(5))",
+  "arc_length_mm": 110.0,
+  "root_width_mm": 24.0,
+  "tip_width_mm": 7.0,
+  "log_spiral_a_mm": 3.8590057430562026,
+  "log_spiral_b": 0.16465934661346943,
+  "log_spiral_theta_rad": 7.482986581897689,
+  "links": 16,
+  "body_mass_g_assumed": 9.0,
+  "cross_body_mass_g_assumed": 14.0,
+  "drive_package_mass_g_assumed": 5.0,
+  "root_extrusion_mm": 8,
+  "profile_method": "_build_unfold_polygons(a, b, 29, 0.5, turns, 1), normalized to unit length and half-height",
+  "unit_profile": [
+    [
+      0.08381784019866667,
+      1.0
+    ],
+    [
+      0.6082101124424377,
+      1.0
+    ],
+    [
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ]
+  ]
+}

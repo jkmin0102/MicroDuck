@@ -1,0 +1,64 @@
+Microduck 프로젝트 정리
+정리일 2026년 12월 17일
+
+Microduck의 보행·복구 정책을 연속 동작으로 연결하고, 같은 로봇을 티라노 형태로 확장해 팔과 꼬리를 제어했다. 개조 모델에서는 전방으로 살짝 기울여 빠르게 달리는 동작과 꼬리로 공을 치는 동작을 별도로 학습했다. 아래 성능 수치는 시뮬레이션 기준이다.
+
+1. 기본 보행·기립·자세 복구
+- 정지·보행용 VelStand, 기립, 누운 자세 복구, 낙상 복구, 앞구르기, 바닥 숙이기(GroundPick) 정책을 학습하거나 평가했다. 복구 실험에는 엎드림·누움·앉은 자세에서의 기립도 포함된다.
+- walk_recovery_v1 기준을 마련했다. 주요 몸체 정책은 50Hz, 관측 61차원, 관절 명령 14차원 계약을 공유한다.
+- 연속 동작에 사용한 앉기·일어나기(SitStand)는 배포 저장소에서 가져온 기존 ONNX 정책이다.
+- 기록   microduck_rl/docs/team_policy_baseline.md
+         microduck_rl/logs/full_skill_sequence/validation_seed42/report.md
+
+2. 개별 정책을 연결한 연속 동작
+- 앞구르기 → 안정 기립 → 바닥 숙이기 → 다시 기립을 연결했다. 100회 모두 마지막 기립을 유지했고, 입 끝 3cm 이내 접근과 접촉 제한까지 포함한 기준은 98회 통과했다.
+- 앞구르기와 숙이기 사이에 보행을 넣었다. 100회 중 98회가 마지막 기립에 도달했고, 보행 거리까지 포함한 기준은 19회 통과했다.
+- 전환 대기를 줄인 실험에서는 마지막 기립 단계 진입이 중앙값 1.22초 빨라졌다. 최종 기립은 98회에서 97회로 줄어 기존 대기 시간을 기본값으로 유지했다.
+- 누운 자세에서 일어나기 → 앉았다 일어나기 → 앞구르기 → 보행 → 숙였다 다시 서기로 확장했다. 100회 중 82회가 GroundPick을 완료했고 81회가 마지막 안정 기립을 유지했다. 보행 거리까지 포함하면 15회 통과했다.
+- 단일 정책으로 합쳐 재학습하는 방식과 달리, 각 정책의 정규화와 관측 지연을 유지하면서 현재 상태가 전환 조건을 충족할 때 제어권을 넘겼다.
+- 기록   microduck_rl/logs/roulade_ground_pick/validation_settle_seed42/report.md
+         microduck_rl/logs/roulade_walk_ground_pick/validation_seed42/report.md
+         microduck_rl/logs/roulade_walk_ground_pick/shorter_wait_seed42/report.md
+         microduck_rl/logs/full_skill_sequence/validation_seed42/report.md
+
+3. 티라노 외관과 움직이는 소형 팔
+- 둥근 눈, 두꺼운 이마와 윗주둥이, 작은 팔과 갈색 발로 아기 티라노 외관을 만들었다.
+- 양쪽 어깨에 FEETECH FS0307 서보 모델을 하나씩 달고, 몸통 뒤에 XIAO RP2040 보드를 배치했다. 기존 몸체 정책과 독립적으로 팔을 움직이는 제어를 시뮬레이션에 구현했다.
+- 기록   microduck_tiny_arms/hardware/tiny_arms_v1/README.md
+         microduck_tiny_arms/logs/tyranno_arms/spiral_tail_servo_preview/design.png
+
+4. OpenSpiRobs 방식의 십자형 케이블 꼬리
+- OpenSpiRobs 설계 도구에서 얻은 단면을 적용해 길이 11cm, 16마디의 꼬리를 만들었다. 처음에는 서보 한 개로 상하를 움직였고, 이후 마디마다 판을 90° 겹쳐 십자 단면을 만들었다. 서보 2개와 케이블 4개가 상하·좌우를 각각 구동한다.
+- 개조 모델은 737g에서 793g으로 늘었다. 기준 자세에서 무게중심은 뒤로 약 2.0mm, 아래로 약 1.0mm 이동했고 수직축 회전 관성은 약 22% 늘었다. 얼굴 외장의 추가 질량은 계산에 포함하지 않았다.
+- 기존 정책으로 팔과 꼬리를 동시에 움직이며 걸은 평지 시험에서 64회 모두 균형을 유지했다. 보행 중 꼬리 끝은 몸통 기준 좌우 약 4.0cm, 상하 약 4.1cm 움직였다.
+- 기록   microduck_tiny_arms/logs/tyranno_arms/spiral_cross_preview/design.png
+         microduck_tiny_arms/logs/tyranno_arms/spiral_cross_seed42/results.json
+
+5. 티라노의 바닥 숙이기와 기립
+- 팔과 꼬리를 중립에 둔 티라노에 기존 GroundPick 정책을 적용했다. 64회 모두 다시 일어났고, 60회는 입 끝이 바닥 3cm 이내에 도달했다. 팔과 꼬리의 바닥 접촉은 0회였다.
+- 가장 낮게 숙이는 구간에서 시각 전용 머리 외장이 61회 바닥을 통과했다. 이후 달리기 환경에는 머리 충돌 형상을 추가했다. 외장이 충돌하는 모델에서의 숙이기 결과는 별도로 검증해야 한다.
+- 기록   microduck_tiny_arms/logs/tyranno_arms/ground_pick_cross_seed42/no_push/summary.json
+- 영상   microduck_tiny_arms/logs/tyranno_arms/ground_pick_cross_seed42/no_push/env_000.mp4
+
+6. 앞으로 기울여 달리는 티라노
+- 기존 보행 정책에서 시작해 주 학습 3,600회와 추가 보정 1,200회를 수행했다. 머리 충돌 형상이 있는 793g 모델에서 팔과 꼬리를 중립에 뒀다.
+- 검증 점수가 가장 높았던 501회 체크포인트는 독립 평지 시험 64회에서 모두 안정적으로 정지했다. 전진 속도 중앙값 0.433m/s, 전방 기울기 6.25°, 좌우 발 교대 약 7.25회/초였다.
+- 4,800회 체크포인트는 같은 0.50m/s 명령에서 0.474m/s, 전방 기울기 약 4.8°를 기록했다. 양발이 함께 뜬 뒤 반대발로 착지하는 동작의 반복 목표는 충족하지 못했다.
+- 기록   microduck_tyranno_run/logs/tyranno_run/overnight_20261119/report.md
+- 영상   microduck_tyranno_run/logs/tyranno_run/overnight_20261119/run.mp4
+- 정책   microduck_tyranno_run/logs/tyranno_run/overnight_20261119/policy.onnx
+
+7. 꼬리로 공을 톡 치기
+- 기존 정책이 몸의 균형을 잡는 동안, 지름 10cm의 주황색 공을 치도록 별도의 꼬리 동작을 최적화했다. 학습 중 최신 후보와 공을 볼 수 있는 실시간 뷰어를 만들었다.
+- 공 위치를 앞뒤·좌우로 최대 8mm 바꾼 시험에서 64회 모두 꼬리가 공에 닿고 기립을 유지했다. 60회가 목표 거리 3.5cm 이상을 충족했고 굴러간 거리의 중앙값은 약 5.8cm였다. 좌우 스윙을 끈 비교 시험에서 3.5cm 이상 굴러간 경우는 0회였다.
+- 기록   microduck_tyranno_tail_tap/logs/tyranno_tail_tap/complete.json
+- 영상   microduck_tyranno_tail_tap/logs/tyranno_tail_tap/verified/tail_ball.mp4
+
+8. 공 접촉에 반응하는 꼬리 반동
+- 꼬리를 더 빠르게 휘두르고 공에 닿으면 꼬리 끝을 뒤쪽과 위쪽으로 되돌렸다. 접촉 센서 신호에 맞춰 양팔을 반대 방향으로 움직이고 몸통도 살짝 틀게 했다. 공을 닿지 않는 위치에 둔 32회에서는 접촉 반응이 0회였다.
+- 같은 초기 조건의 64회 비교에서 꼬리 끝 최고 속도의 중앙값은 0.22에서 0.41m/s, 타격 후 위로 들린 높이는 2.2에서 4.2cm, 공이 굴러간 거리는 5.8에서 7.1cm로 늘었다. 64회 모두 꼬리로 공을 치고 안정적으로 섰으며 63회는 거리 기준을 포함한 성공 조건을 통과했다.
+- 기록   microduck_tyranno_tail_tap/logs/tyranno_tail_tap/recoil_results.json
+- 영상   microduck_tyranno_tail_tap/logs/tyranno_tail_tap/recoil_comparison.mp4
+
+파일 위치
+위 경로는 /home/fcsl/microduck_ws/ 기준이다. 기존 연속 동작, 티라노 외형 개조, 달리기 학습, 꼬리 공 치기는 각각의 작업 폴더에 있다.

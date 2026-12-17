@@ -1,0 +1,47 @@
+{
+  "status": "ready_for_user_launch",
+  "main_training_started": false,
+  "smoke_training": {
+    "updates": 5,
+    "smoke": true,
+    "final_checkpoint": "/home/fcsl/microduck_ws/microduck_rl/experiments/walk_tracking_v1/logs/smoke_v1/model_4.pt",
+    "selected_checkpoint": "/home/fcsl/microduck_ws/microduck_rl/experiments/walk_tracking_v1/logs/smoke_v1/selected_walk.pt",
+    "selected_from": "/home/fcsl/microduck_ws/microduck_rl/experiments/walk_tracking_v1/logs/smoke_v1/model_4.pt",
+    "onnx": "/home/fcsl/microduck_ws/microduck_rl/experiments/walk_tracking_v1/logs/smoke_v1/walk.onnx",
+    "recovery_unchanged": true,
+    "source_unchanged": true
+  },
+  "connection_smoke": {
+    "passed": 2,
+    "trials": 2,
+    "result": "/home/fcsl/microduck_ws/microduck_rl/experiments/walk_tracking_v1/logs/eval_smoke_v1/results.json"
+  },
+  "contract_tests_passed": 3,
+  "full_test_plan_trials": 1824,
+  "training_updates": 4000,
+  "training_envs": 2048,
+  "validation_every_updates": 500,
+  "validation_trials": 72,
+  "validation_seed": 20261107,
+  "test_seed": 20261108,
+  "source_archive_sha256": "b08449232f15df00d3aec7b9a15471e28378c61c61f6f9039b531cd3a15db86b",
+  "shared_baseline_unchanged": true,
+  "training_bank_kinematic_states": 24,
+  "notes": [
+    "Smoke verifies execution, not improved policy performance.",
+    "Only walking weights are optimized. Recovery remains frozen.",
+    "Baseline remains eligible for selection if training does not improve measured tracking while retaining capabilities.",
+    "Training bank restores kinematics with fresh randomized physics/history, not exact failure replay.",
+    "The fixed validation set is used for checkpoint selection; the final seed is held out until the selected checkpoint test.",
+    "Python dependencies are read from the existing virtual environment; no uv sync or shared source edits."
+  ],
+  "code_sha256": {
+    "scripts/train_walk_tracking.py": "6443c8071fca8505b7e996f2b11ce2e93f449914ed805b019bbdf55c6629702f",
+    "scripts/evaluate_walk_tracking.py": "e4105411f920149909e12e84b3f3e00863921cd12c3c6c3967272c74dacb928b",
+    "scripts/evaluate_walk_full.py": "f41ead581f58156d2077dca8d063124d0c2577b5e50788c2ad72a4f695f29704",
+    "src/mjlab_microduck/tasks/microduck_walk_tracking_env_cfg.py": "12ed37e644965f0dca44283d14c0c3009234327765db47c3697b096f2e235f05",
+    "src/mjlab_microduck/tasks/mdp.py": "8fd71bf8d6832c7c2817c1c54284fb08078b90b266ee0d36625b39a00a5eceb7",
+    "train.sh": "8aad7868a404015d319332ba8015586eecf06341b5680ee8018788bc50b220b6",
+    "run.sh": "791c850462087b06e15892644f4a72fcee07eb8160a8c3f8d587cb70ee6f382d"
+  }
+}

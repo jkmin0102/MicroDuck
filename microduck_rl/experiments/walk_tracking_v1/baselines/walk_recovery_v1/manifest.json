@@ -1,0 +1,99 @@
+{
+  "id": "walk_recovery_v1",
+  "created_date_kst": "2026-11-05",
+  "checkpoints": {
+    "walk": {
+      "path": "baselines/walk_recovery_v1/walk.pt",
+      "source": "logs/rsl_rl/velstand/2026-10-17_17-07-40_velstand/model_4999.pt",
+      "sha256": "cc9859eb38b97079593e088b27558ae58bc7c80cbadece165ccb4bb643b34384"
+    },
+    "recovery": {
+      "path": "baselines/walk_recovery_v1/recovery.pt",
+      "source": "logs/rsl_rl/microduck_recovery_failure/batch_q0iIgYkD/seed_43/model_999.pt",
+      "sha256": "5eee1cd03ed579dfc79cbfdf71aa6e7a3fe6e17c7e68655d3da53b2b45575f72"
+    }
+  },
+  "contract": {
+    "robot": "MicroDuck legs, no rollers, allcollisions without backlash for connection evaluation",
+    "actor_obs": 61,
+    "actions": 14,
+    "mouth_in_policy_actions": false,
+    "physics_dt": 0.005,
+    "control_dt": 0.02,
+    "actuator": "BAM XL330",
+    "action_filter": "none",
+    "normalization": "per-policy frozen normalizer; bake into ONNX",
+    "command_order": "twist(3), head_pose(4), body_pose(6)",
+    "recovery_command": "all 13 command entries zero",
+    "nominal_walk_twist": [
+      0.2,
+      0,
+      0
+    ]
+  },
+  "source_git_head": "b02fdea4902c2b93b7d34a83a6f05da4ececb7d3",
+  "source_is_dirty": true,
+  "notes": "Snapshot is the current shared workspace, including other team changes; it is not a claim of original training source provenance.",
+  "source_archive": {
+    "path": "baselines/walk_recovery_v1/workspace_source.tar.gz",
+    "sha256": "f6b8013a52a081bb8d63db51ad71ae9beba3038a1130f033830cc50e59df2324"
+  },
+  "compatibility_files": {
+    "src/mjlab_microduck/tasks/mdp.py": "c748eec3868d9131809e625ed93db0dfece194080b81c6b4014d1adb8711babb",
+    "src/mjlab_microduck/robot/microduck_constants.py": "0e7097afe833ac1259b197f9854d01c1666be03ac0c9b090233b4fbc7619eb94",
+    "src/mjlab_microduck/actuator/friction_dr_bam.py": "20d25ce2fd06a94bc4fd5356a657710a0959a352bad3dfcc670122f0f0bcd4d4",
+    "pyproject.toml": "8f02478242546ae2d63db47708bf1b2d8dd75cbe967c93a4cc5a7255d04827da",
+    "uv.lock": "2eeeb680025baa737e7ccf3a87da3695a9d49b228de0bb60d8af0c022ab5f1aa",
+    "src/mjlab_microduck/tasks/microduck_velocity_env_cfg.py": "75a0430b814ac7495eb237ab806fbd4dd10309b9fd3027ac3eee3c2e3c5a944a",
+    "src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py": "290eeb4f2b3115f86bbe37e52fea372753375e56d8e5fbba1bb65838c45afdbe",
+    "src/mjlab_microduck/tasks/microduck_standup_env_cfg.py": "b20b8f3fac5a374dd602f371f0b500955b4dbcb4d3f7330bddfa15b327826873",
+    "src/mjlab_microduck/tasks/microduck_recovery_env_cfg.py": "275ea1e568a4974c6ee5e61a953d66cf574655bdc3fc95b58a2bcd079339c1d8",
+    "src/mjlab_microduck/tasks/microduck_supine_env_cfg.py": "7392499c1327fc22bbe67a41cb81f66732ab79b90b989ff0b707080ade15b846",
+    "src/mjlab_microduck/robot/microduck/scene_backlash.xml": "2e8abed8258c0299859ca5403e44013da241f494065ed5bf184302923bd03c7d",
+    "src/mjlab_microduck/robot/microduck/scene_allcollisions.xml": "0d2f58227a3e1c4caae4e847a368ae83516d0f398f428c4e96737b67dd894ef1",
+    "src/mjlab_microduck/robot/microduck/sensors.xml": "47854a0ab18261f069553e1572e0c329c4f39e4557dbdada71e0dc62af14ee20",
+    "src/mjlab_microduck/robot/microduck/ball.xml": "54a455bf454a9b6167655381df91593bbca86695d8d71e29fb6af69454c7c865",
+    "src/mjlab_microduck/robot/microduck/robot_walk.xml": "80fc4424ed71e430ec4919110dfdb5c714dc1c4e1138e1832a16865cf31eb8c8",
+    "src/mjlab_microduck/robot/microduck/robot_groundcontact_rollers.xml": "e410e74978511fa2efdc9dcbe1488964c0c149ecca568a59dc73ef7f8844bf8b",
+    "src/mjlab_microduck/robot/microduck/robot_allcollisions.xml": "ec9d2f731596cfc847a7fc3898ef8b5e67a548928abc23216537f1da8af2729c",
+    "src/mjlab_microduck/robot/microduck/robot_groundcontact_backlash.xml": "8ddae05f00d321945220c632cca13445287c94fdbc1654573142347a5ac87d59",
+    "src/mjlab_microduck/robot/microduck/robot_walk_backlash.xml": "8c2f271948cf06a3c5720c48abaac35b909c53fcfc6f5c3d2cef15f732da74e9",
+    "src/mjlab_microduck/robot/microduck/scene.xml": "9a85461121ba8273083c482c166f27e143ca386993b3ec8f8d97eb09aa257d31",
+    "src/mjlab_microduck/robot/microduck/allcollisions_contacts.xml": "8a5bd59e09c6469fa99036bb6cfa6e31972c363bb4ed065bec22f0eb465d6f16",
+    "src/mjlab_microduck/robot/microduck/vslam_room.xml": "f0956410dbfc4d966688c663bf60758a61c1af179f5421886ebf88e0ac30658a",
+    "src/mjlab_microduck/robot/microduck/robot_allcollisions_backlash.xml": "ccee92e435e39eefc64ee99745823751492ae7f948d835c89701710717e71de8",
+    "src/mjlab_microduck/robot/microduck/scene_walk_backlash.xml": "bf71c93e90f5a70890f6f76f79f8ba25191cf7ef0a8de47b1dd24f629449150b",
+    "src/mjlab_microduck/robot/microduck/scene_ball.xml": "3a6e69457fe68af692823c46da9e081021e3bf4be6c5381018446762acd20265",
+    "src/mjlab_microduck/robot/microduck/scene_walk.xml": "6e23146c1a5025473b55ec94cbe37b08104ca388b7eb005ea277f8230736c8be",
+    "src/mjlab_microduck/robot/microduck/robot_groundcontact_rollers_backlash.xml": "400fe547140354899774f72634a66fc446a96ab317e894c2a6fac5aa706a9967",
+    "src/mjlab_microduck/robot/microduck/additional.xml": "958010af8e09a2ac7a79797d1aead327435e5201b3c4df0f2f7220f3c2c42941",
+    "src/mjlab_microduck/robot/microduck/robot_groundcontact.xml": "99d23867e46e9d4748ff1398016b850f09fb6cf02a558c0272743b39ce3acf15",
+    "src/mjlab_microduck/robot/microduck/scene_vslam.xml": "61135069f454d36bf10761a5cb864904c8ad88c68a16965da70d362716aefa93",
+    "src/mjlab_microduck/robot/microduck/joints_properties.xml": "6a4481a9279ffd92139479e67515df7b3510799ceb648c18fde0d58c300eae86",
+    "src/mjlab_microduck/robot/microduck/scene_rollers.xml": "9029044d5b605882c7f10b52b9bf90c9d5572fb25d79033d0d04026a269375ac",
+    "src/mjlab_microduck/robot/microduck/apartment.xml": "4e6a6f5baf07ab842d9860a2e5baa72f516b864213cecb8184123d17ab23d7de",
+    "src/mjlab_microduck/robot/microduck/scene_apartment.xml": "f89da842d8972db257cb9a1a7c1804e21e1d0c01cc3388d6de6ac6fa1060f6e2",
+    "scripts/play_walk_recovery.py": "039606579a3f8b2b280442a3fd6c7a29ed081da45aab755edb1db5147f3076df",
+    "scripts/recovery_switch.py": "a656a909aee806d7c20e690eff0cc8f885e67fc859e8c37c1a5bbb2fbea24f0f",
+    "scripts/recovery_snapshot.py": "9fe3d1d516cd1c28317c1b8bdc67582691614183e0db4d4ec3aed33b97024d1c"
+  },
+  "switch": {
+    "fall_tilt_deg": 50.0,
+    "fall_height_m": 0.075,
+    "fall_confirm_s": 0.1,
+    "stand_tilt_deg": 20.0,
+    "stand_height_m": 0.1,
+    "stand_ang_speed": 1.5,
+    "stand_hold_s": 1.0,
+    "ramp_s": 1.0
+  },
+  "evaluation_setup_archive": {
+    "path": "baselines/walk_recovery_v1/evaluation_setup.tar.gz",
+    "sha256": "5137842f3f93640df4b3afdbc8429d08014409882aecfcffcb198b418cdd288d"
+  },
+  "preflight": {
+    "standard": "logs/recovery_robustness/preflight_v1/complete.json",
+    "snapshot_plumbing": "logs/recovery_robustness/preflight_snapshot_v1/complete.json",
+    "note": "Standard: 12 scenarios passed. Snapshot plumbing uses failure-after=0.1 solely to force capture/restart, not to claim real failures. Full 1824-case evaluation not run during setup."
+  }
+}

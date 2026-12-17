@@ -1,0 +1,388 @@
+diff --git a/scripts/infer_policy.py b/scripts/infer_policy.py
+index 7b368df0..8f95bbe0 100755
+--- a/scripts/infer_policy.py
++++ b/scripts/infer_policy.py
+@@ -2,6 +2,7 @@
+ """Simple script to run ONNX policy inference in MuJoCo with rendering."""
+ 
+ import argparse
++from contextlib import nullcontext
+ import csv
+ import json
+ import math
+@@ -1230,8 +1231,23 @@ def main():
+                              "simulated legs (perfect IMU) and print each set's error against the "
+                              "true trunk pose every second and at exit. Drives the robot around to "
+                              "compare drift; combine with --odom-anchor-points to see each anchor.")
++    parser.add_argument("--viewer", choices=("native", "viser"), default="native",
++                        help="native: desktop window; viser: browser UI (SSH/tmux, no DISPLAY needed)")
++    parser.add_argument("--port", type=int, default=8081, help="Viser HTTP port (default: 8081)")
+     args = parser.parse_args()
+ 
++    if args.viewer == "native":
++        # GLFW can terminate the process on viewer startup failure, bypassing
++        # TerminalInput.__exit__. Fail before changing any terminal settings.
++        if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
++            parser.error("Desktop viewer requires DISPLAY. For SSH/tmux, append --viewer viser --port 8081.")
++        import glfw
++        if not glfw.init():
++            parser.error("Cannot initialize desktop display. Use --viewer viser --port 8081.")
++        glfw.terminate()
++    elif args.odom_anchor_points:
++        parser.error("--odom-anchor-points currently requires --viewer native")
++
+     if not args.walking and not args.standing and not args.sitstand:
+         parser.error("At least one of --walking, --standing or --sitstand must be provided")
+     if args.sitstand and not args.new_cmd_obs:
+@@ -1426,7 +1442,7 @@ def main():
+         print(f"{_name} policy: loaded  (press {_behavior_keys[_name]}, "
+               f"auto-return after {policy.behavior_durations[_name]:.1f}s)")
+     print(f"Active policy: {policy.current_policy}")
+-    print("Close viewer window to exit")
++    print("Use the browser controls; Ctrl+C to exit" if args.viewer == "viser" else "Close viewer window to exit")
+     print()
+ 
+     decimation = 4
+@@ -1607,41 +1623,51 @@ def main():
+         except Exception as e:
+             print(f"Key press error: {e}")
+ 
+-    print("\nKeyboard controls (type in THIS terminal — the viewer window no longer captures keys):")
+-    print("  [ Velocity mode (default) ]")
+-    print("  UP arrow:         increase lin_vel_x (push/accelerate)")
+-    print("  DOWN arrow:       decrease lin_vel_x (0=coast, negative=brake)")
+-    if args.roller:
+-        print("  LEFT/RIGHT arrow: turn left/right (ang_vel_z heading error)")
+-        print("  A / E:            turn left/right (ang_vel_z, incremental)")
++    if args.viewer == "native":
++        print("\nKeyboard controls (type in THIS terminal — the viewer window no longer captures keys):")
++        print("  [ Velocity mode (default) ]")
++        print("  UP arrow:         increase lin_vel_x (push/accelerate)")
++        print("  DOWN arrow:       decrease lin_vel_x (0=coast, negative=brake)")
++        if args.roller:
++            print("  LEFT/RIGHT arrow: turn left/right (ang_vel_z heading error)")
++            print("  A / E:            turn left/right (ang_vel_z, incremental)")
++        else:
++            print("  LEFT/RIGHT arrow: strafe left/right (lin_vel_y)")
++            print("  A / E:            turn left/right (ang_vel_z)")
++        print("  SPACE:            coast (zero all commands)")
++        print("  T:                toggle policy inference on/off (paused = motors hold last target)")
++        print("  G:                trigger ground pick (requires --ground-pick)")
++        print("  Y:                toggle sit (with --sit/--sitstand) or slope mode (with --slope)")
++        print("  K:                kick with LEFT foot (requires --kick-left)")
++        print("  L:                kick with RIGHT foot (requires --kick-right)")
++        print("  R:                roulade / forward roll (requires --roulade)")
++        print(f"  P:                random push (trunk vel = {PUSH_MAX:.1f} m/s in random direction)")
++        print("  Q:                quit")
++        print("  [ Body pose mode — press B to toggle ]")
++        print(f"  UP/DOWN arrow:    Δz ±10mm  (max ±{BODY_CMD_MAX_Z*1000:.0f}mm)")
++        print(f"  LEFT/RIGHT arrow: Δpitch ±10°  (max ±{math.degrees(BODY_CMD_MAX_ANGLE):.0f}°)")
++        print(f"  A / E:            Δroll ±10°  (max ±{math.degrees(BODY_CMD_MAX_ANGLE):.0f}°)")
++        if args.new_cmd_obs:
++            print(f"  Z / S:            Δyaw ±10°  (new_cmd_obs only, max ±{math.degrees(BODY_CMD_MAX_ANGLE):.0f}°)")
++        print("  SPACE:            reset body pose to zero")
++        print("  [ Head mode — press H to toggle ]")
++        print("  Z / S:            neck_pitch ±step")
++        print("  UP/DOWN arrow:    head_pitch ±step")
++        print("  LEFT/RIGHT arrow: head_yaw ±step")
++        print("  A / E:            head_roll ±step")
++        print("  SPACE:            reset head offset to zero")
++
++    if args.viewer == "viser":
++        from inference_browser import BrowserViewer
++        viewer_context = BrowserViewer(model, data, policy, port=args.port)
+     else:
+-        print("  LEFT/RIGHT arrow: strafe left/right (lin_vel_y)")
+-        print("  A / E:            turn left/right (ang_vel_z)")
+-    print("  SPACE:            coast (zero all commands)")
+-    print("  T:                toggle policy inference on/off (paused = motors hold last target)")
+-    print("  G:                trigger ground pick (requires --ground-pick)")
+-    print("  Y:                toggle sit (with --sit/--sitstand) or slope mode (with --slope)")
+-    print("  K:                kick with LEFT foot (requires --kick-left)")
+-    print("  L:                kick with RIGHT foot (requires --kick-right)")
+-    print("  R:                roulade / forward roll (requires --roulade)")
+-    print(f"  P:                random push (trunk vel = {PUSH_MAX:.1f} m/s in random direction)")
+-    print("  Q:                quit")
+-    print("  [ Body pose mode — press B to toggle ]")
+-    print(f"  UP/DOWN arrow:    Δz ±10mm  (max ±{BODY_CMD_MAX_Z*1000:.0f}mm)")
+-    print(f"  LEFT/RIGHT arrow: Δpitch ±10°  (max ±{math.degrees(BODY_CMD_MAX_ANGLE):.0f}°)")
+-    print(f"  A / E:            Δroll ±10°  (max ±{math.degrees(BODY_CMD_MAX_ANGLE):.0f}°)")
+-    if args.new_cmd_obs:
+-        print(f"  Z / S:            Δyaw ±10°  (new_cmd_obs only, max ±{math.degrees(BODY_CMD_MAX_ANGLE):.0f}°)")
+-    print("  SPACE:            reset body pose to zero")
+-    print("  [ Head mode — press H to toggle ]")
+-    print("  Z / S:            neck_pitch ±step")
+-    print("  UP/DOWN arrow:    head_pitch ±step")
+-    print("  LEFT/RIGHT arrow: head_yaw ±step")
+-    print("  A / E:            head_roll ±step")
+-    print("  SPACE:            reset head offset to zero")
+-
+-    with TerminalInput() as term, \
+-         mujoco.viewer.launch_passive(model, data, show_left_ui=False, show_right_ui=False) as viewer:
++        viewer_context = mujoco.viewer.launch_passive(
++            model, data, show_left_ui=False, show_right_ui=False)
++
++    # Construct the desktop window BEFORE turning off terminal echo. Browser
++    # controls use a queue and never change terminal attributes or read stdin.
++    with viewer_context as viewer, \
++         (nullcontext(viewer) if args.viewer == "viser" else TerminalInput()) as term:
+         odom_overlay = OdomAnchorOverlay(model, load_odom_anchor_sets(args.odom_anchor_points)) \
+             if args.odom_anchor_points else None
+         odom_compare = OdomCompare(model, load_odom_anchor_sets()) if args.odom_compare else None
+@@ -1657,14 +1683,19 @@ def main():
+             print("  Standby mode: kp set to 2.0 (XML units)")
+ 
+         try:
+-            prev_step_time = time.time()
+-
+             while viewer.is_running() and not quit_requested:
+                 step_start = time.time()
+ 
+                 for key in term.get_keys():
+                     handle_key(key)
+ 
++                if quit_requested:
++                    break
++                if args.viewer == "viser" and viewer.paused:
++                    viewer.sync()
++                    time.sleep(control_dt)
++                    continue
++
+                 if not policy_enabled and policy_enable_time is not None:
+                     if step_start >= policy_enable_time:
+                         policy_enabled = True
+@@ -1673,11 +1704,10 @@ def main():
+                             print("Policy inference enabled (after 1s standby)")
+                             print(f"  Restored original kp gains (range: [{original_kp.min():.2f}, {original_kp.max():.2f}])")
+ 
+-                actual_dt = step_start - prev_step_time
+-                prev_step_time = step_start
+-
+-                policy.update_ground_pick_phase(actual_dt)
+-                policy.update_behavior(actual_dt)
++                # Skill windows follow simulated time, including browser pause
++                # and slow machines; wall-clock delays must not skip a skill.
++                policy.update_ground_pick_phase(control_dt)
++                policy.update_behavior(control_dt)
+ 
+                 if policy_enabled:
+                     action = policy.infer()
+diff --git a/src/mjlab_microduck/tasks/__init__.py b/src/mjlab_microduck/tasks/__init__.py
+index faa73668..03c2aff1 100644
+--- a/src/mjlab_microduck/tasks/__init__.py
++++ b/src/mjlab_microduck/tasks/__init__.py
+@@ -31,6 +31,12 @@ from .microduck_standup_env_cfg import (
+     make_microduck_standup_env_cfg,
+     MicroduckStandUpRlCfg,
+ )
++from .microduck_recovery_env_cfg import (
++    make_microduck_recovery_env_cfg,
++    MicroduckRecoveryRlCfg,
++)
++from .microduck_supine_env_cfg import make_microduck_supine_env_cfg, MicroduckSupineRlCfg
++from .microduck_failure_env_cfg import make_microduck_failure_env_cfg, MicroduckFailureRlCfg
+ from .microduck_velstand_env_cfg import (
+     make_microduck_velstand_env_cfg,
+     MicroduckVelStandRlCfg,
+@@ -128,6 +134,23 @@ register_mjlab_task(
+     runner_cls=MicroduckOnPolicyRunner,
+ )
+ 
++# Recovery discovery is an isolated experiment; the existing tasks stay intact.
++register_mjlab_task(
++    task_id="Mjlab-RecoveryDiscovery-Flat-MicroDuck",
++    env_cfg=make_microduck_recovery_env_cfg(),
++    play_env_cfg=make_microduck_recovery_env_cfg(play=True),
++    rl_cfg=MicroduckRecoveryRlCfg,
++    runner_cls=MicroduckOnPolicyRunner,
++)
++
++register_mjlab_task(
++    task_id="Mjlab-RecoverySupine-Flat-MicroDuck",
++    env_cfg=make_microduck_supine_env_cfg(),
++    play_env_cfg=make_microduck_supine_env_cfg(play=True),
++    rl_cfg=MicroduckSupineRlCfg,
++    runner_cls=MicroduckOnPolicyRunner,
++)
++
+ # SitStand task — commanded sit ↔ stand in one policy, gently, head commandable
+ register_mjlab_task(
+     task_id="Mjlab-SitStand-Flat-MicroDuck",
+@@ -145,6 +168,16 @@ register_mjlab_task(
+     runner_cls=MicroduckOnPolicyRunner,
+ )
+ 
++# Recorded-failure recovery uses the same collision model as the connection test.
++register_mjlab_task(
++    task_id="Mjlab-RecoveryFailure-Flat-MicroDuck",
++    env_cfg=make_microduck_failure_env_cfg(),
++    play_env_cfg=make_microduck_failure_env_cfg(play=True),
++    rl_cfg=MicroduckFailureRlCfg,
++    runner_cls=MicroduckOnPolicyRunner,
++)
++
++
+ # Ground-pick task — crouch, touch the ground with the mouth tip, return to stand
+ register_mjlab_task(
+     task_id="Mjlab-GroundPick-Flat-MicroDuck",
+diff --git a/src/mjlab_microduck/tasks/mdp.py b/src/mjlab_microduck/tasks/mdp.py
+index 6db9a063..e6bf77bd 100644
+--- a/src/mjlab_microduck/tasks/mdp.py
++++ b/src/mjlab_microduck/tasks/mdp.py
+@@ -4328,6 +4328,8 @@ def set_random_ground_state(
+     sitting_joint_noise_std: float = 0.0,
+     sitting_tilt_max: float = 0.0,
+     face_up_roll_max: float = 0.0,
++    face_up_roll_min: float = 0.0,
++    face_up_flat_prob: float = 0.0,
+ ):
+     """Reset to a random ground state: face-down, face-up, sitting, or standing.
+ 
+@@ -4346,10 +4348,19 @@ def set_random_ground_state(
+                                     HOME (whatever ``reset_robot_joints`` set).
+ 
+     Args:
++        face_up_roll_min: Minimum absolute long-axis rotation from supine.
++            Zero preserves the original uniform +/-max distribution. For
++            recovery bridging, pi is prone and pi/2 is on a side.
++        face_up_flat_prob: Fraction of supine-bucket samples forced to exactly
++            flat on the back, independent of the min/max bridge interval.
+         sitting_joint_overrides: ``{qpos_joint_index: angle_rad}`` to write into
+             ``qpos[7+idx]`` for envs sampled into the sitting bucket. ``None``
+             keeps joints at whatever ``reset_robot_joints`` already set.
+     """
++    if not (0.0 <= face_up_roll_min <= face_up_roll_max <= math.pi):
++        raise ValueError("Require 0 <= face_up_roll_min <= face_up_roll_max <= pi")
++    if not 0.0 <= face_up_flat_prob <= 1.0:
++        raise ValueError("face_up_flat_prob must be in [0, 1]")
+     if env_ids is None or len(env_ids) == 0:
+         return
+     env_ids = env_ids.to(env.device, dtype=torch.int)
+@@ -4404,6 +4415,15 @@ def set_random_ground_state(
+     # DR for deployment anyway.
+     if face_up_roll_max > 0.0:
+         theta = (torch.rand(num, device=env.device) * 2 - 1) * face_up_roll_max
++        if face_up_roll_min > 0.0:
++            # Reuse the same draw: when the new options are zero, legacy
++            # sampling and RNG consumption remain exactly unchanged.
++            sign = torch.where(theta >= 0, 1.0, -1.0)
++            theta = sign * (face_up_roll_min + theta.abs() / face_up_roll_max
++                            * (face_up_roll_max - face_up_roll_min))
++        if face_up_flat_prob > 0.0:
++            theta = torch.where(torch.rand(num, device=env.device) < face_up_flat_prob,
++                                torch.zeros_like(theta), theta)
+         ct = torch.cos(theta * 0.5)
+         st = torch.sin(theta * 0.5)
+         # Log-roll = rotation about the body's LONG axis, which is body z (the
+@@ -4470,6 +4490,75 @@ def set_random_ground_state(
+             env.sim.data.qpos[sit_env_ids.unsqueeze(1).long(), cols.unsqueeze(0)] += noise
+ 
+ 
++def reset_from_failure_bank(
++    env: ManagerBasedRlEnv,
++    env_ids: torch.Tensor | None,
++    bank_path: str | None = None,
++    probability: float = 0.4,
++    joint_noise_std: float = 0.02,
++    asset_cfg: SceneEntityCfg = _DEFAULT_ASSET_CFG,
++):
++    """Reset some worlds to recorded kinematics; keep freshly sampled physics DR.
++
++    This is an initial-state distribution, not a motion demonstration. Stored
++    actuator/observation histories and physics parameters are deliberately not
++    restored during training. Exact-state validation uses a separate evaluator.
++    A bank is bound to the compiled joint layout; never apply it to a backlash
++    or otherwise different model merely because the action count matches.
++    """
++    if not 0. <= probability <= 1. or joint_noise_std < 0.:
++        raise ValueError("Invalid failure-bank reset probability/noise")
++    if probability == 0.:
++        return
++    if not bank_path:
++        raise ValueError("FailureRecovery training requires a prepared train bank")
++    if env_ids is None:
++        env_ids = torch.arange(env.num_envs, device=env.device)
++    if not len(env_ids):
++        return
++    asset: Entity = env.scene[asset_cfg.name]
++    cached = getattr(env, "_failure_bank_cache", None)
++    if cached is None or cached[0] != bank_path:
++        bank = torch.load(bank_path, map_location=env.device, weights_only=True)
++        model = env.sim.mj_model
++        layout = bank["layout"]
++        if bank.get("split") != "train" or bank.get("schema") != 1:
++            raise ValueError("Only an explicitly prepared training bank is allowed")
++        if (layout["joint_names"] != list(asset.joint_names)
++                or (layout["nq"], layout["nv"], layout["nu"], layout["ngeom"])
++                != (model.nq, model.nv, model.nu, model.ngeom)
++                or abs(layout["step_dt"] - env.step_dt) > 1e-9
++                or abs(layout["physics_dt"] - env.physics_dt) > 1e-9):
++            raise ValueError("Failure bank and simulator layout/timestep differ")
++        if (bank["qpos"].ndim != 2 or bank["qpos"].shape[1] != model.nq
++                or bank["qvel"].shape != (len(bank["qpos"]), model.nv)
++                or not len(bank["qpos"]) or not torch.isfinite(bank["qpos"]).all()
++                or not torch.isfinite(bank["qvel"]).all()):
++            raise ValueError("Invalid failure bank state arrays")
++        env._failure_bank_cache = cached = (bank_path, bank)
++        env._failure_bank_last_index = torch.full((env.num_envs,), -1, device=env.device, dtype=torch.long)
++    bank = cached[1]
++    env._failure_bank_last_index[env_ids] = -1
++    selected = env_ids[torch.rand(len(env_ids), device=env.device) < probability].long()
++    if not len(selected):
++        return
++    index = torch.randint(len(bank["qpos"]), (len(selected),), device=env.device)
++    qpos, qvel = bank["qpos"][index].clone(), bank["qvel"][index].clone()
++    root_q = asset.data.indexing.free_joint_q_adr
++    # Translation along a flat plane preserves the contact geometry and yaw.
++    qpos[:, root_q[:2]] = env.scene.env_origins[selected, :2]
++    qpos[:, root_q[2]] += env.scene.env_origins[selected, 2]
++    if joint_noise_std:
++        servo_ids = torch.as_tensor(_servo_joint_ids(env, asset), device=env.device, dtype=torch.long)
++        columns = asset.data.indexing.joint_q_adr[servo_ids]
++        noise = torch.randn(len(selected), len(columns), device=env.device) * joint_noise_std
++        limits = asset.data.default_joint_pos_limits[selected][:, servo_ids]
++        qpos[:, columns] = (qpos[:, columns] + noise).clamp(limits[..., 0], limits[..., 1])
++    env.sim.data.qpos[selected] = qpos
++    env.sim.data.qvel[selected] = qvel
++    env._failure_bank_last_index[selected] = index
++
++
+ # Deep-crouch anchor pose (velstand run-5): the "stuck" mid-recovery basin —
+ # knees folded under the body, trunk pitched forward, feet flat. Values chosen
+ # by extending the HOME zig-zag (hip fwd / knee back / ankle fwd, sign
+diff --git a/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py b/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py
+index ff5b6dab..dcd64691 100644
+--- a/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py
++++ b/src/mjlab_microduck/tasks/microduck_velstand_env_cfg.py
+@@ -955,6 +955,22 @@ def make_microduck_velstand_env_cfg(play: bool = False, rough: bool = False) ->
+         },
+     )
+ 
++
++    # Clean Viser evaluation only. Training remains unchanged.
++    if play:
++        import os
++        if os.environ.get("MICRODUCK_EVAL_CLEAN") == "1":
++            cfg.events.pop("topple_push", None)
++            cfg.events.pop("push_robot", None)
++            if "random_prone_init" in cfg.events:
++                cfg.events["random_prone_init"].params.update(
++                    prone_prob=0.0,
++                    crouch_prob=0.0,
++                    sit_prob=0.0,
++                    joint_random_prob=0.0,
++                    so3_prob=0.0,
++                )
++
+     return cfg
+ 
+ 
+@@ -989,7 +1005,7 @@ MicroduckVelStandRlCfg = RslRlOnPolicyRunnerCfg(
+         max_grad_norm=1.0,
+         symmetry_cfg=None,
+         bc_cfg={
+-            **default_bc_cfg(), "coef": EXPERT_BC_COEF, "gate_tilt_deg": EXPERT_BC_GATE_TILT_DEG,
++            **default_bc_cfg(), "checkpoint_path": '/home/fcsl/microduck_ws/microduck_rl/logs/rsl_rl/microduck_stand/2026-10-17_01-54-50_microduck_stand/model_4999.pt', "anchor_checkpoint_path": '/home/fcsl/microduck_ws/microduck_rl/logs/rsl_rl/velocity/2026-10-16_23-36-36_velocity/model_4999.pt', "coef": EXPERT_BC_COEF, "gate_tilt_deg": EXPERT_BC_GATE_TILT_DEG,
+             **({"body_slice": (55, 61)} if ENABLE_BODY_CONTROL else {}),
+             **({"unanchor_turn_in_place": True} if ENABLE_YAW_FIX else {}),
+             **({"anchor_yaw_remap": ANCHOR_YAW_REMAP} if ENABLE_ANCHOR_YAW_REMAP else {}),
