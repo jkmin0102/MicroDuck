@@ -10,6 +10,10 @@
 </p>
 <p align="center"><strong>왼쪽</strong>　기본형의 연속 동작 · 1배속　　 <strong>오른쪽</strong>　티라노 모델의 보행과 정지 · 1배속</p>
 
+**[두 로봇을 컬러 3D로 비교하기](https://jkmin0102.github.io/MicroDuck/)**　·　[기본형 STL](docs/3d/MicroDuck.stl)　·　[티라노 STL](docs/3d/Tyranno.stl)
+
+드래그로 두 로봇을 함께 돌리고 휠로 확대할 수 있다. **꼬리 확대**를 누르면 티라노의 구동부에서 꼬리 끝까지 이어진 네 가닥의 케이블을 살펴볼 수 있다. [조작 방법과 모델 출처](docs/3d/README.md)
+
 | 실험 폴더 | 구현과 평가 |
 |---|---|
 | [microduck_rl](microduck_rl/) | 기립 복구, 앉기와 일어서기, 앞구르기, 보행, 바닥 숙이기를 연결하고 전환 시점 검증 |
